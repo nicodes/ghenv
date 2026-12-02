@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Run a local command with approved GitHub Preview settings.">
+  <meta name="theme-color" content="#101419">
+  <meta property="og:title" content="Quickstart · ghenv">
+  <meta property="og:description" content="Run a local command with approved GitHub Preview settings.">
+
+  <title>Quickstart · ghenv</title>
+  <link rel="canonical" href="http://www.ghenv.dev/start/">
+  <link rel="icon" href="../assets/ghenv.svg">
+  <link rel="stylesheet" href="../assets/site.css">
+  <script src="../assets/site.js" defer></script>
+
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="../" aria-label="ghenv home"><img src="../assets/ghenv.svg" width="31" height="31" alt="">ghenv</a>
+      <nav class="navigation" aria-label="Main navigation"><a href="../start/" aria-current="page">Quickstart</a><a href="../docs/">Docs</a><a href="https://github.com/nicodes/ghenv">GitHub</a></nav>
+    </div>
+  </header>
+  <main id="main">
+<div class="docs-layout wrap">
+  <aside class="on-page">
+    <nav aria-label="On this page">
+      <a href="#install">Install ghenv</a>
+      <a href="#preview">Prepare GitHub Preview</a>
+      <a href="#launch">Run the application</a>
+    </nav>
+  </aside>
+  <article class="article">
+    <h1 class="visually-hidden">Quickstart</h1>
+<section>
+  <h2 id="install">Install ghenv</h2>
+<p>Use Linux or macOS on x86_64 or arm64. Install the GitHub CLI and sign in to GitHub.com. Use an account with Actions dispatch and artifact access to the repository.</p><div class="listing"><div class="command-bar"><span class="terminal-prompt" aria-hidden="true">$</span><code>curl -fsSL https://raw.githubusercontent.com/nicodes/ghenv/main/install.sh | sh</code><button type="button" class="copy" data-copy aria-label="Copy install command" title="Copy" hidden></button></div></div><div class="listing"><div class="listing-bar"><strong><span class="terminal-icon" aria-hidden="true"></span>Terminal</strong><button type="button" class="copy" data-copy aria-label="Copy commands" title="Copy" hidden></button></div><pre tabindex="0"><code>gh auth login
+ghenv --version</code></pre></div><p>The installer places the verified executable in <code>~/.local/bin</code>. Add that directory to your shell’s <code>PATH</code>.</p>
+</section>
+<section>
+  <h2 id="preview">Prepare GitHub Preview</h2>
+<p>Create a <strong>Preview</strong> environment in your repository. Follow the <a href="https://github.com/nicodes/ghenv-actions/blob/main/examples/pr-preview.yml">published workflow example</a> on <code>main</code> and pin the exporter to a reviewed commit. Your repository owner must set <code>GHENV_PREVIEW_BUNDLE</code> to the approved development values.</p><p>See <a href="../docs/#setup">the bundle format</a> for an example. Environment reviewers and branch restrictions still apply.</p><div class="listing"><div class="command-bar"><span class="terminal-prompt" aria-hidden="true">$</span><code>ghenv doctor --repo OWNER/REPO --workflow pr-preview.yml</code><button type="button" class="copy" data-copy aria-label="Copy check the handoff command" title="Copy" hidden></button></div></div>
+</section>
+<section>
+  <h2 id="launch">Run the application</h2>
+<p>Replace <code>OWNER/REPO</code> with the GitHub repository’s exact spelling and select the names your app expects. Put the application command after <code>--</code>.</p><div class="listing"><div class="listing-bar"><strong><span class="terminal-icon" aria-hidden="true"></span>Terminal</strong><button type="button" class="copy" data-copy aria-label="Copy commands" title="Copy" hidden></button></div><pre tabindex="0"><code>ghenv run --repo OWNER/REPO --workflow pr-preview.yml \
+  --secrets API_KEY --vars API_BASE_URL -- npm run dev</code></pre></div><p>The workflow runs once for that launch. The app uses the selected variables from its environment.</p>
+</section>
+
+  </article>
+</div>
+  </main>
+</body>
+</html>

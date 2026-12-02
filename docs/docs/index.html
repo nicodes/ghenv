@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Run a local command with approved GitHub Preview settings.">
+  <meta name="theme-color" content="#101419">
+  <meta property="og:title" content="Docs · ghenv">
+  <meta property="og:description" content="Run a local command with approved GitHub Preview settings.">
+
+  <title>Docs · ghenv</title>
+  <link rel="canonical" href="http://www.ghenv.dev/docs/">
+  <link rel="icon" href="../assets/ghenv.svg">
+  <link rel="stylesheet" href="../assets/site.css">
+  <script src="../assets/site.js" defer></script>
+
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="../" aria-label="ghenv home"><img src="../assets/ghenv.svg" width="31" height="31" alt="">ghenv</a>
+      <nav class="navigation" aria-label="Main navigation"><a href="../start/">Quickstart</a><a href="../docs/" aria-current="page">Docs</a><a href="https://github.com/nicodes/ghenv">GitHub</a></nav>
+    </div>
+  </header>
+  <main id="main">
+<div class="docs-layout wrap">
+  <aside class="on-page">
+    <nav aria-label="On this page">
+      <details open><summary>Setup</summary><div class="on-page-subsections" role="group" aria-label="Setup topics"><a href="#setup">Create a Preview bundle</a>
+<a href="#access">Set access and approvals</a></div></details>
+      <details open><summary>Usage</summary><div class="on-page-subsections" role="group" aria-label="Usage topics"><a href="#usage">Select values for one command</a>
+<a href="#dev">Save launch policy in TOML</a>
+<a href="#dotenv">Run without old dotenv overrides</a></div></details>
+      <details open><summary>Testing</summary><div class="on-page-subsections" role="group" aria-label="Testing topics"><a href="#testing">Check the handoff route</a>
+<a href="#source">Verify a source checkout</a></div></details>
+      <details open><summary>Architecture</summary><div class="on-page-subsections" role="group" aria-label="Architecture topics"><a href="#architecture">Follow the encrypted handoff</a>
+<a href="#process">Understand the process boundary</a></div></details>
+      <details open><summary>Examples</summary><div class="on-page-subsections" role="group" aria-label="Examples topics"><a href="#examples">Start a local fixture stack</a>
+<a href="#profile">Switch a profile to local mode</a></div></details>
+    </nav>
+  </aside>
+  <article class="article">
+    <h1 class="visually-hidden">Docs</h1>
+<section>
+  <h2 id="setup">Setup</h2>
+<div class="docs-sections">
+<section>
+  <h3 id="bundle">Create a Preview bundle</h3>
+<p>Set <code>GHENV_PREVIEW_BUNDLE</code> in the Preview environment. Its version-1 JSON identifies the repository and holds the approved names and values. This example uses placeholders. Enter your approved development values in GitHub’s secret form.</p><div class="listing"><div class="listing-bar"><strong><span class="file-icon" aria-hidden="true"></span>GHENV_PREVIEW_BUNDLE</strong><button type="button" class="copy" data-copy aria-label="Copy GHENV_PREVIEW_BUNDLE" title="Copy" hidden></button></div><pre tabindex="0"><code>{&quot;version&quot;: 1,
+ &quot;environment&quot;: &quot;Preview&quot;,
+ &quot;repository&quot;: &quot;OWNER/REPO&quot;,
+ &quot;secrets&quot;: {&quot;API_KEY&quot;: &quot;development-placeholder&quot;},
+ &quot;variables&quot;: {&quot;API_BASE_URL&quot;: &quot;http://127.0.0.1:3000&quot;}
+}</code></pre></div><p>Keep the bundle within GitHub’s 48 KiB secret limit. Reserve its name for development values at environment, repository, and organization scope, where GitHub can fall back to a same-named secret.</p>
+</section>
+<section>
+  <h3 id="access">Set access and approvals</h3>
+<p>A permitted dispatcher who passes Preview’s approval can request any entry the owner placed in the bundle. Protect the handoff workflow, its default branch, and changes to the bundle. Keep production credentials outside this export boundary.</p>
+</section>
+</div>
+</section>
+<section>
+  <h2 id="usage">Usage</h2>
+<div class="docs-sections">
+<section>
+  <h3 id="run">Select values for one command</h3>
+<div class="listing"><div class="listing-bar"><strong><span class="terminal-icon" aria-hidden="true"></span>Terminal</strong><button type="button" class="copy" data-copy aria-label="Copy commands" title="Copy" hidden></button></div><pre tabindex="0"><code>ghenv run --repo OWNER/REPO --workflow pr-preview.yml \
+  --secrets API_KEY --vars API_BASE_URL -- npm run dev</code></pre></div><p>Add <code>--timeout 10m</code> before <code>--</code> if a handoff needs more than the default five minutes. The child receives terminal streams and its exit status is returned by ghenv. The clean environment keeps tool and terminal settings and the selected values.</p>
+</section>
+<section>
+  <h3 id="dev">Save launch policy in TOML</h3>
+<p>Commit the names and policy in <code>ghenv.toml</code>. Store values in Preview. The explicit workflow selector works with released and current-source clients.</p><div class="listing"><div class="listing-bar"><strong><span class="file-icon" aria-hidden="true"></span>ghenv.toml</strong><button type="button" class="copy" data-copy aria-label="Copy ghenv.toml" title="Copy" hidden></button></div><pre tabindex="0"><code>version = 1
+repository = &quot;OWNER/REPO&quot;
+workflow = &quot;pr-preview.yml&quot;
+default_mode = &quot;preview&quot;
+secrets = &quot;API_KEY&quot;
+variables = &quot;API_BASE_URL&quot;</code></pre></div><div class="listing"><div class="command-bar"><span class="terminal-prompt" aria-hidden="true">$</span><code>ghenv dev -- npm run dev</code><button type="button" class="copy" data-copy aria-label="Copy run from the profile command" title="Copy" hidden></button></div></div>
+</section>
+<section>
+  <h3 id="dotenv">Run without old dotenv overrides</h3>
+<p>Configure the app to read its process environment and remove any dotenv loader that could override those values. Expo dotenv loading is disabled for clean launches. Treat browser-facing prefixes such as <code>EXPO_PUBLIC_</code> as public.</p>
+</section>
+</div>
+</section>
+<section>
+  <h2 id="testing">Testing</h2>
+<div class="docs-sections">
+<section>
+  <h3 id="doctor">Check the handoff route</h3>
+<div class="listing"><div class="command-bar"><span class="terminal-prompt" aria-hidden="true">$</span><code>ghenv doctor --repo OWNER/REPO --workflow pr-preview.yml</code><button type="button" class="copy" data-copy aria-label="Copy check the handoff command" title="Copy" hidden></button></div></div><p>Doctor checks GitHub authentication and workflow metadata. The actual run also checks dispatch access, environment approval, and the selected bundle entries.</p>
+</section>
+<section>
+  <h3 id="source">Verify a source checkout</h3>
+<div class="listing"><div class="listing-bar"><strong><span class="terminal-icon" aria-hidden="true"></span>Terminal</strong><button type="button" class="copy" data-copy aria-label="Copy commands" title="Copy" hidden></button></div><pre tabindex="0"><code>mise run setup
+mise run build
+mise run test</code></pre></div><p>Repository tests cover bundle scope, the encrypted handoff, a fixture for the GitHub CLI adapter, and child-process behavior.</p>
+</section>
+</div>
+</section>
+<section>
+  <h2 id="architecture">Architecture</h2>
+<div class="docs-sections">
+<section>
+  <h3 id="handoff">Follow the encrypted handoff</h3>
+<figure class="diagram"><figcaption>One handoff per command</figcaption><ol class="flow"><li><strong>Request</strong><span>Name the Preview entries</span></li><li class="focus-node"><strong>Approve</strong><span>GitHub environment rules</span></li><li><strong>Encrypt</strong><span>One-time key for the artifact</span></li><li><strong>Launch</strong><span>Inject values into the child</span></li></ol></figure><p>The CLI creates an ephemeral key pair and sends the public key with the requested names. The exporter validates the bundle’s repository and scope, encrypts the selected values, and uploads ciphertext. The client decrypts in memory and attempts artifact cleanup.</p>
+</section>
+<section>
+  <h3 id="process">Understand the process boundary</h3>
+<p>The app receives the requested values in its environment and can read or persist them. Use a remote API for credentials local developers must never read. ghenv supervises the child’s process group during interruptions.</p>
+</section>
+</div>
+</section>
+<section>
+  <h2 id="examples">Examples</h2>
+<div class="docs-sections">
+<section>
+  <h3 id="local">Start a local fixture stack</h3>
+<div class="listing"><div class="command-bar"><span class="terminal-prompt" aria-hidden="true">$</span><code>ghenv local -- npm run dev</code><button type="button" class="copy" data-copy aria-label="Copy start locally command" title="Copy" hidden></button></div></div><p>This launches the existing command with a clean environment and skips the GitHub handoff.</p>
+</section>
+<section>
+  <h3 id="profile">Switch a profile to local mode</h3>
+<div class="listing"><div class="command-bar"><span class="terminal-prompt" aria-hidden="true">$</span><code>ghenv dev --mode local -- npm run dev</code><button type="button" class="copy" data-copy aria-label="Copy switch to local mode command" title="Copy" hidden></button></div></div><p>Use a project profile to select the launch mode per invocation. Your app can use local fixture settings for this mode.</p>
+</section>
+</div>
+</section>
+
+  </article>
+</div>
+  </main>
+</body>
+</html>
