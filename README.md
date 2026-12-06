@@ -1,4 +1,4 @@
-<!-- Generated from private documentation source. Do not edit directly. Source SHA256: 01fb96ec4d2ba8c0920951c1c2ff6d59c418d9fb1d75081ecf33b85520aac863 -->
+<!-- Generated from private documentation source. Do not edit directly. Source SHA256: d449ee1328cf940d158ef4fe550c5f015481e5c581922cfa94b82cb601a5f8ab -->
 
 # ghenv
 
@@ -271,7 +271,7 @@ cargo build --release --locked
 
 ## Contributor verification
 
-`mise.toml` pins contributor SDKs. The canonical generated task block in root `mise.toml` selects an immutable shared cookbook revision and binds it to `cookbook.toml`.
+`mise.toml` declares contributor tasks, and `mise.lock` records the pinned tools. The repository uses a pinned Akros release for policy checks and packaging.
 
 ```sh
 mise run help
@@ -282,7 +282,7 @@ mise run test
 
 `mise run help` works offline before setup. `mise run setup` explicitly prepares pinned SDKs, locked dependencies and declared fixtures. `mise run build` compiles and packages the native outputs, then validates their source and artifact identity. `mise run test` runs the implemented checks against those current-source outputs. Run build again after changing source; tests do not install tools or build missing shipping artifacts.
 
-Use `mise run fmt` to apply formatting, `mise run test:lint`, `mise run test:unit`, `mise run test:security` or `mise run test:integration` to select a group. This recipe has no application development service. `mise run clean` removes declared generated outputs. Build and test evidence stays in `.artifacts/verification`.
+Use `mise run fmt` to apply formatting, `mise run test:lint`, `mise run test:unit`, `mise run test:security` or `mise run test:integration` to select a group. `mise run clean` removes declared generated outputs. The integration checks verify the source and executable receipts under `.artifacts/build/` before running.
 
 The verified executable is `.artifacts/build/ghenv`. CI retains Linux and macOS archives for both x86_64 and arm64. Native provider/archive tests, protocol fixtures, CLI cancellation and terminal behavior, environment isolation and installer refusal checks remain product-owned. End users install the published distribution; contributor checks do not request a secret bundle.
 
