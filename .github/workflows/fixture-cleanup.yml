@@ -1,0 +1,32 @@
+name: Fixture cleanup
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+permissions: {}
+jobs:
+  remove-fixture:
+    name: Delete the synthetic ciphertext
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.path == '.github/workflows/ci.yml'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      - name: Delete artifacts produced by the handoff fixture
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FIXTURE_RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          [[ "$FIXTURE_RUN" =~ ^[0-9]+$ ]]
+          ids=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$FIXTURE_RUN/artifacts" \
+            --jq '.artifacts[] | select(.name | test("^ghenv-[0-9a-f]{32}$")) | .id')
+          if [[ -z "$ids" ]]; then exit 0; fi
+          while read -r artifact; do
+            [[ "$artifact" =~ ^[0-9]+$ ]]
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact"
+          done <<< "$ids"
