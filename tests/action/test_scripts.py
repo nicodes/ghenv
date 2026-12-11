@@ -33,10 +33,10 @@ assert 'RUSTC_WRAPPER' not in os.environ
 assert 'CARGO_BUILD_RUSTC_WRAPPER' not in os.environ
 assert Path.cwd().name=='source'
 state=Path.cwd().parent
-assert Path(os.environ['CARGO_HOME'])==state/'cargo-home'
+assert Path(os.environ['CARGO_HOME']).resolve()==state.resolve()/'cargo-home'
 assert os.environ['COMMIT']==PIN
 target=Path(sys.argv[sys.argv.index('--target-dir')+1])
-assert target==state/'target'
+assert target.resolve()==state.resolve()/'target'
 (target/'release').mkdir(parents=True)
 binary=target/'release/ghenv';binary.write_text('synthetic exporter');binary.chmod(0o700)
 '''.replace('PIN',repr(pin))
