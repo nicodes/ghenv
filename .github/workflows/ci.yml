@@ -150,3 +150,89 @@ jobs:
       - run: mise run setup
       - run: mise run build:native
       - run: mise run test
+
+  action:
+    name: ${{ github.event.pull_request.draft == true && 'Draft - Preview handoff action' || 'Preview handoff action' }}
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: ${{ inputs.head != '' && '0' || '1' }}
+          persist-credentials: false
+      - name: Confirm dispatched source
+        if: github.event_name == 'workflow_dispatch' && inputs.source != ''
+        env:
+          AKROS_EXPECTED_SOURCE: ${{ inputs.source }}
+        run: test "$GITHUB_SHA" = "$AKROS_EXPECTED_SOURCE"
+      - name: Prepare proposed dependency merge
+        if: inputs.head != ''
+        env:
+          AKROS_BASE: ${{ inputs.source }}
+          AKROS_HEAD: ${{ inputs.head }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_ACTOR" = 'github-actions[bot]'
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_SHA" = "$AKROS_BASE"
+          test "$(git rev-parse HEAD)" = "$AKROS_BASE"
+          [[ "$AKROS_HEAD" =~ ^[0-9a-f]{40}$ ]]
+          git -c user.name=Akros -c user.email=akros@example.invalid -c commit.gpgsign=false \
+            merge --no-ff --no-edit "$AKROS_HEAD"
+          test "$(git show -s --format=%P HEAD)" = "$AKROS_BASE $AKROS_HEAD"
+      - uses: ./.akros
+        with:
+          cache: cargo
+      - run: mise run setup
+      - name: Check the action scripts, examples and synthetic probe
+        run: mise run test:action
+      - name: Generate synthetic test inputs
+        id: probe
+        run: mise exec -- .artifacts/rust-target/debug/ghenv-action-probe prepare
+      - name: Run reusable action
+        id: handoff
+        uses: ./.github/actions/handoff
+        with:
+          preview-bundle: ${{ steps.probe.outputs.bundle }}
+          request-id: ${{ steps.probe.outputs.request-id }}
+          public-key: ${{ steps.probe.outputs.public-key }}
+          secret-names: TOKEN
+          variable-names: URL
+      - name: Download artifacts
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ steps.handoff.outputs.artifact-id }}
+          path: ${{ runner.temp }}/ghenv-downloaded
+          merge-multiple: true
+      - name: Decrypt and verify exact selected values
+        env:
+          TEST_REQUEST_ID: ${{ steps.probe.outputs.request-id }}
+        run: mise exec -- .artifacts/rust-target/debug/ghenv-action-probe verify
+      - name: Reject a Production-marked fallback bundle
+        id: rejected
+        continue-on-error: true
+        uses: ./.github/actions/handoff
+        with:
+          preview-bundle: ${{ steps.probe.outputs.production-bundle }}
+          request-id: ffffffffffffffffffffffffffffffff
+          public-key: ${{ steps.probe.outputs.public-key }}
+          secret-names: TOKEN
+      - name: Verify failure, no rejected artifact, and temporary cleanup
+        env:
+          OUTCOME: ${{ steps.rejected.outcome }}
+          GH_TOKEN: ${{ github.token }}
+        run: |-
+          test "$OUTCOME" = failure
+          if compgen -G "$RUNNER_TEMP/ghenv-action.*" > /dev/null; then
+            echo 'Temporary action state survived cleanup' >&2
+            exit 1
+          fi
+          count="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '[.artifacts[] | select(.name == "ghenv-ffffffffffffffffffffffffffffffff")] | length')"
+          test "$count" = 0
+      - name: Remove synthetic test private key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/ghenv-synthetic-private.der"

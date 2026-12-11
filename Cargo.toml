@@ -5,6 +5,10 @@ edition = "2024"
 rust-version = "1.94"
 publish = false
 
+[[bin]]
+name = "ghenv-action-probe"
+path = "tests/action/probe.rs"
+
 [dependencies]
 toml = "=0.9.12"
 aws-lc-rs = "1.19.0"

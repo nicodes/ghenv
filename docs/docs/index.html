@@ -28,6 +28,7 @@
   <aside class="on-page">
     <nav aria-label="On this page">
       <details open><summary>Setup</summary><div class="on-page-subsections" role="group" aria-label="Setup topics"><a href="#setup">Create a Preview bundle</a>
+<a href="#action">Add the handoff action</a>
 <a href="#access">Set access and approvals</a></div></details>
       <details open><summary>Usage</summary><div class="on-page-subsections" role="group" aria-label="Usage topics"><a href="#usage">Select values for one command</a>
 <a href="#dev">Save launch policy in TOML</a>
@@ -53,6 +54,16 @@
  &quot;secrets&quot;: {&quot;API_KEY&quot;: &quot;development-placeholder&quot;},
  &quot;variables&quot;: {&quot;API_BASE_URL&quot;: &quot;http://127.0.0.1:3000&quot;}
 }</code></pre></div><p>Keep the bundle within GitHub’s 48 KiB secret limit. Reserve its name for development values at environment, repository, and organization scope, where GitHub can fall back to a same-named secret.</p>
+</section>
+<section>
+  <h3 id="action">Add the handoff action</h3>
+<p>The reusable action lives in this repository at <code>.github/actions/handoff</code>. It runs in your project’s own Actions job, builds the reviewed exporter, encrypts only the selected entries and uploads ciphertext. Pin it to a reviewed full commit SHA, keep the job fixed to the Preview environment and install the workflow on the default branch.</p><div class="listing"><div class="listing-bar"><strong><span class="file-icon" aria-hidden="true"></span>.github/workflows/pr-preview.yml</strong><button type="button" class="copy" data-copy aria-label="Copy the workflow step" title="Copy" hidden></button></div><pre tabindex="0"><code>- uses: nicodes/ghenv/.github/actions/handoff@FULL_COMMIT_SHA
+  with:
+    preview-bundle: ${{ secrets.GHENV_PREVIEW_BUNDLE }}
+    request-id: ${{ inputs.request_id }}
+    public-key: ${{ inputs.public_key }}
+    secret-names: ${{ inputs.secret_names }}
+    variable-names: ${{ inputs.variable_names }}</code></pre></div><p>Inputs: <code>preview-bundle</code>, <code>public-key</code> and <code>request-id</code> are required; <code>secret-names</code> and <code>variable-names</code> are comma-separated; <code>environment</code> defaults to <code>Preview</code> and other values are rejected. Outputs: <code>artifact-id</code> and <code>artifact-url</code> identify the one-day ciphertext artifact. The runner must be Linux with network access to GitHub and crates.io. Copy one of the <a href="https://github.com/nicodes/ghenv/tree/main/.github/actions/handoff/examples">workflow examples</a> for an environment bundle, existing Preview entries or the repository development-bundle mode. The action moved here from <code>nicodes/ghenv-actions</code>.</p>
 </section>
 <section>
   <h3 id="access">Set access and approvals</h3>
@@ -94,7 +105,7 @@ variables = &quot;API_BASE_URL&quot;</code></pre></div><div class="listing"><div
   <h3 id="source">Verify a source checkout</h3>
 <div class="listing"><div class="listing-bar"><strong><span class="terminal-icon" aria-hidden="true"></span>Terminal</strong><button type="button" class="copy" data-copy aria-label="Copy commands" title="Copy" hidden></button></div><pre tabindex="0"><code>mise run setup
 mise run build
-mise run test</code></pre></div><p>Repository tests cover bundle scope, the encrypted handoff, a fixture for the GitHub CLI adapter, and child-process behavior.</p>
+mise run test</code></pre></div><p>Repository tests cover bundle scope, the encrypted handoff, a fixture for the GitHub CLI adapter, and child-process behavior. <code>mise run test:action</code> checks the handoff action’s scripts, examples and synthetic probe; hosted CI also uploads and downloads synthetic ciphertext, decrypts it independently and checks that a Production-marked bundle is refused.</p>
 </section>
 </div>
 </section>
