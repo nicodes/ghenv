@@ -14,14 +14,12 @@ updates:
       exclude-patterns:
       - nicodes/akros*
       patterns:
-      - nicodes/komizo-actions/*
       - aviorstudio/gdam-actions/*
       update-types:
       - minor
       - patch
     routine-updates:
       exclude-patterns:
-      - nicodes/komizo-actions/*
       - aviorstudio/gdam-actions/*
       - "*clerk*"
       - "*pocketbase*"
@@ -123,7 +121,6 @@ updates:
     security-fixes:
       applies-to: security-updates
       exclude-patterns:
-      - nicodes/komizo-actions/*
       - aviorstudio/gdam-actions/*
       - "*clerk*"
       - "*pocketbase*"
@@ -155,7 +152,6 @@ updates:
     security-fixes:
       applies-to: security-updates
       exclude-patterns:
-      - nicodes/komizo-actions/*
       - aviorstudio/gdam-actions/*
       - "*clerk*"
       - "*pocketbase*"
