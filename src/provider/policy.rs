@@ -18,12 +18,15 @@ pub enum HandoffWorkflow {
     #[default]
     #[serde(rename = "pr-preview.yml")]
     PullRequestPreview,
+    #[serde(rename = "preview.yml")]
+    Preview,
 }
 
 impl HandoffWorkflow {
     pub fn filename(self) -> &'static str {
         match self {
             Self::PullRequestPreview => "pr-preview.yml",
+            Self::Preview => "preview.yml",
         }
     }
 }
@@ -34,7 +37,8 @@ impl FromStr for HandoffWorkflow {
     fn from_str(value: &str) -> std::result::Result<Self, Self::Err> {
         match value {
             "pr-preview.yml" => Ok(Self::PullRequestPreview),
-            _ => Err("workflow must be pr-preview.yml"),
+            "preview.yml" => Ok(Self::Preview),
+            _ => Err("workflow must be pr-preview.yml or preview.yml"),
         }
     }
 }
