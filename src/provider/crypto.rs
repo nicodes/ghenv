@@ -51,7 +51,7 @@ pub fn seal(public: &str, values: &Values, request_id: &str) -> Result<Vec<u8>> 
     let der = decode(public).map_err(|_| "invalid public key encoding")?;
     let public = PublicEncryptingKey::from_der(&der).map_err(|_| "invalid public key")?;
     let spki = spki::SubjectPublicKeyInfoRef::from_der(&der).map_err(|_| "invalid public key")?;
-    let rsa = pkcs1::RsaPublicKey::from_der(
+    let rsa = pkcs1::RsaPublicKeyRef::from_der(
         spki.subject_public_key
             .as_bytes()
             .ok_or("invalid public key")?,
