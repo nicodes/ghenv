@@ -14,6 +14,19 @@ BINARY=Path(os.environ.get('GHENV_TEST_BINARY',str(Path(os.environ.get('CARGO_TA
 PROFILE=dict(version=1,repository='owner/repo',default_mode='preview',secrets='TOKEN',variables='URL',prefixes=dict(TOKEN='synthetic'),aliases=dict(PUBLIC_URL='URL'),environment=dict(BUN_OPTIONS='--no-env-file'))
 
 
+# Both the test and the wrapper use marker existence as a readiness signal.
+IGNORING_DESCENDANT = """
+import os, pathlib, signal, sys, time
+signal.signal(signal.SIGTERM, signal.SIG_IGN)
+signal.signal(signal.SIGINT, signal.SIG_IGN)
+marker = pathlib.Path(sys.argv[1])
+pending = marker.with_suffix(".tmp")
+pending.write_text(str(os.getpid()))
+pending.replace(marker)
+time.sleep(30)
+"""
+
+
 class CLI(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory()
@@ -191,10 +204,9 @@ class Supervision(CLI):
             os.close(fd)
             if not done:os.kill(pid,signal.SIGKILL);os.waitpid(pid,0)
     def test_second_signal_accelerates_cleanup_of_an_ignoring_descendant(self):
-        child_script='import os,signal,sys,time;signal.signal(signal.SIGTERM,signal.SIG_IGN);signal.signal(signal.SIGINT,signal.SIG_IGN);open(sys.argv[1],"w").write(str(os.getpid()));time.sleep(30)'
         wrapper='import subprocess,sys,time;subprocess.Popen([sys.executable,"-c",sys.argv[1],sys.argv[2]]);time.sleep(30)'
         marker=self.root/'descendant.pid'
-        process=subprocess.Popen([str(BINARY),'local','--',sys.executable,'-c',wrapper,child_script,str(marker)],cwd=self.root,env=self.env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        process=subprocess.Popen([str(BINARY),'local','--',sys.executable,'-c',wrapper,IGNORING_DESCENDANT,str(marker)],cwd=self.root,env=self.env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         descendant=None
         try:
             deadline=time.monotonic()+5
@@ -216,12 +228,11 @@ class Supervision(CLI):
                 try:os.kill(descendant,signal.SIGKILL)
                 except ProcessLookupError:pass
     def test_grace_deadline_cleans_up_after_a_signal_or_leader_exit(self):
-        child_script='import os,signal,sys,time;signal.signal(signal.SIGTERM,signal.SIG_IGN);signal.signal(signal.SIGINT,signal.SIG_IGN);open(sys.argv[1],"w").write(str(os.getpid()));time.sleep(30)'
         wrapper='import pathlib,subprocess,sys,time;subprocess.Popen([sys.executable,"-c",sys.argv[1],sys.argv[2]]);\nwhile not pathlib.Path(sys.argv[2]).exists():time.sleep(.01)\nif sys.argv[3]=="leader-exits":raise SystemExit(0)\ntime.sleep(30)'
         for mode in ['signal','leader-exits']:
             with self.subTest(mode=mode):
                 marker=self.root/(mode+'.pid')
-                process=subprocess.Popen([str(BINARY),'local','--',sys.executable,'-c',wrapper,child_script,str(marker),mode],cwd=self.root,env=self.env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                process=subprocess.Popen([str(BINARY),'local','--',sys.executable,'-c',wrapper,IGNORING_DESCENDANT,str(marker),mode],cwd=self.root,env=self.env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
                 descendant=None
                 try:
                     deadline=time.monotonic()+5
