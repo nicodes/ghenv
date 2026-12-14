@@ -10,7 +10,7 @@ name = "ghenv-action-probe"
 path = "tests/action/probe.rs"
 
 [dependencies]
-toml = "=0.9.12"
+toml = "=1.2.3"
 aws-lc-rs = "1.19.0"
 base64 = "0.23.1"
 der = "0.8.3"
