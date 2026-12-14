@@ -1,5 +1,8 @@
-version = 1
-stack = "rust-cli"
+version = 2
+
+[[recipes]]
+name = "rust-cli"
+path = "."
 
 [merge]
 mode = "auto"
