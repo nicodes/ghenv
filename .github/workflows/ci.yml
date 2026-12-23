@@ -201,6 +201,21 @@ jobs:
           public-key: ${{ steps.probe.outputs.public-key }}
           secret-names: TOKEN
           variable-names: URL
+      # GitHub sometimes lists a new artifact some seconds after its upload.
+      - name: Wait until GitHub lists the artifact
+        env:
+          ARTIFACT_ID: ${{ steps.handoff.outputs.artifact-id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..12}; do
+            ids="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].id')"
+            if grep -Fqx "$ARTIFACT_ID" <<< "$ids"; then exit 0; fi
+            echo "Attempt $attempt: artifact $ARTIFACT_ID is not listed yet"
+            sleep 5
+          done
+          echo "GitHub did not list artifact $ARTIFACT_ID after one minute" >&2
+          exit 1
       - name: Download artifacts
         uses: actions/download-artifact@v8
         with:
